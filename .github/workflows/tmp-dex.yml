@@ -1,0 +1,31 @@
+name: tmp dex
+on:
+  push:
+    branches: ["tmp/dex-build"]
+permissions:
+  contents: read
+jobs:
+  dex:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Unchanged main gives the committed dex
+        run: |
+          git checkout -q 7c7054702d11f00fe99143c4ea14a0fb6ba71340
+          crates/blec/android/build-dex.sh
+          git diff --exit-code -- crates/blec/src/android/classes.dex
+      - name: Build with the fix
+        run: |
+          git checkout -q "$GITHUB_SHA"
+          crates/blec/android/build-dex.sh
+          sha256sum crates/blec/src/android/classes.dex
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dex
+          path: crates/blec/src/android/classes.dex
